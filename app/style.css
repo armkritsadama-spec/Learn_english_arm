@@ -49,3 +49,11 @@ details { margin: 12px 0; } summary { cursor: pointer; color: var(--primary); }
 #word-list .info small { color: var(--muted); }
 #word-list button { padding: 6px 10px; background: transparent; color: var(--bad); }
 .file-label input { display: none; }
+textarea { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); margin-top: 4px; }
+.memory { background: var(--card); border-left: 4px solid var(--primary); padding: 8px 12px; border-radius: 8px; }
+h3 { margin: 24px 0 8px; font-size: 18px; }
+#habits { list-style: none; padding: 0; margin: 0; }
+#habits li label { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+#habits input { margin-top: 4px; width: 20px; height: 20px; flex: none; }
+#habits small { display: block; color: var(--muted); }
+.help ul { padding-left: 20px; }

@@ -10,6 +10,13 @@ The method: connect each English word straight to a **picture**, not to a Thai w
 2. **Practice** – every day the app picks 10–20 words (you choose the number in Settings). You see only the picture, say the word out loud, then tap **Show the word** to check and hear it.
 3. **Spaced repetition** – "Got it" moves a word up a level, so it comes back after 1, 2, 4, 7, 14, then 30 days. "Again" resets it to tomorrow and shows it once more today.
 
+Ideas from the video "Stop Translating! How to Think in English" that are built in:
+- **Chunks**: add whole phrases like "I don't know", not just single words.
+- **Memory or feeling note**: link a word to a real moment, sound or feeling (e.g. rain → drops on the window), plus your own sentence.
+- **English-only dictionary links**: Cambridge and Oxford Learner's.
+- **Today's English habits**: a daily checklist (talk out loud, narrate your day, label things, listen without pausing, English before sleep).
+- **Mind gone blank?**: filler phrases to buy time in a conversation.
+
 Your words are saved only in the browser on your device (localStorage). Use **Settings → Download backup** now and then.
 
 ### Use it on iPhone

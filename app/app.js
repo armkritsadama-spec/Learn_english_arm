@@ -52,6 +52,7 @@ function dueWords() {
 }
 function renderPracticeStart() {
   if (!$('card').hidden) return; // session in progress
+  renderHabits();
   $('done').hidden = true;
   $('practice-start').hidden = false;
   const due = dueWords().length;
@@ -84,6 +85,8 @@ function nextCard() {
   $('card-hint').hidden = false;
 }
 $('reveal-btn').addEventListener('click', () => {
+  $('card-memory').textContent = [current.memory, current.sentence && `"${current.sentence}"`].filter(Boolean).join('  ');
+  $('card-memory').hidden = !current.memory && !current.sentence;
   $('card-word').textContent = current.word;
   $('card-phon').textContent = current.phonetic || '';
   $('card-def').textContent = current.def || '';
@@ -140,6 +143,9 @@ $('search-form').addEventListener('submit', async (e) => {
   $('def-box').hidden = true;
   $('pick-hint').hidden = true;
   $('own-image').hidden = false;
+  $('cam-link').href = 'https://dictionary.cambridge.org/dictionary/learner-english/' + encodeURIComponent(word.replace(/\s+/g, '-'));
+  $('oxf-link').href = 'https://www.oxfordlearnersdictionaries.com/search/english/?q=' + encodeURIComponent(word);
+  $('dict-links').hidden = false;
   $('google-link').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(word);
   $('search-status').textContent = 'Searching…';
 
@@ -264,14 +270,15 @@ $('save-btn').addEventListener('click', () => {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     word: draft.word, def: draft.def || '', example: draft.example || '', phonetic: draft.phonetic || '',
     img: draft.img, credit: draft.credit || '',
+    memory: $('memory-input').value.trim(), sentence: $('sentence-input').value.trim(),
     box: 0, due: today(), added: today(), reviews: 0,
   });
   if (!saveWords()) { words.pop(); return; }
   $('search-status').textContent = `Saved "${draft.word}". It's in today's practice.`;
   draft = null;
-  $('word-input').value = ''; $('url-input').value = ''; $('file-input').value = '';
+  $('word-input').value = ''; $('url-input').value = ''; $('memory-input').value = ''; $('sentence-input').value = ''; $('file-input').value = '';
   $('results').innerHTML = '';
-  ['save-row', 'def-box', 'pick-hint', 'own-image'].forEach((id) => ($(id).hidden = true));
+  ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links'].forEach((id) => ($(id).hidden = true));
   $('word-input').focus();
 });
 
@@ -331,6 +338,36 @@ $('import-input').addEventListener('change', async (e) => {
   } catch (err) { $('settings-status').textContent = 'Could not read backup: ' + err.message; }
   e.target.value = '';
 });
+
+// ---------- daily habits (the video's strategies) ----------
+const HABITS_KEY = 'wp.habits.v1';
+const HABITS = [
+  ['Talk out loud for 2–3 minutes', 'Say your plans for today: "Today I will…"'],
+  ['Narrate your day in your head', 'Short and simple: "I am walking to the kitchen."'],
+  ['Label or say 5 things around you', 'Chair, cup, mirror… link the word to the thing.'],
+  ['Look words up in English only', "Cambridge or Oxford Learner's. Guess from context first."],
+  ['Listen without pausing', 'A podcast or video. Understanding 60% is fine.'],
+  ['15 minutes of English before sleep', 'Then review your day in English as you fall asleep.'],
+];
+function renderHabits() {
+  const done = load(HABITS_KEY, {})[today()] || [];
+  const ul = $('habits'); ul.innerHTML = '';
+  HABITS.forEach(([title, tip], i) => {
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = done.includes(i);
+    cb.addEventListener('change', () => {
+      const set = new Set(load(HABITS_KEY, {})[today()] || []);
+      cb.checked ? set.add(i) : set.delete(i);
+      save(HABITS_KEY, { [today()]: [...set] }); // keep only today
+    });
+    const txt = document.createElement('span');
+    txt.textContent = title;
+    const small = document.createElement('small'); small.textContent = tip;
+    txt.appendChild(small);
+    label.append(cb, txt); li.appendChild(label); ul.appendChild(li);
+  });
+}
 
 // ---------- start ----------
 renderPracticeStart();
