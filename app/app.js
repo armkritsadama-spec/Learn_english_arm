@@ -132,12 +132,59 @@ function shuffle(a) {
 // ---------- add word ----------
 let draft = null; // { word, def, example, phonetic, img, credit }
 
+const THAI = /[\u0E00-\u0E7F]/;
+let thaiSource = ''; // Thai text the current word came from (never shown in practice)
+
 $('search-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const word = $('word-input').value.trim().toLowerCase();
-  if (!word) return;
+  const typed = $('word-input').value.trim();
+  if (!typed) return;
+  if (THAI.test(typed)) return translateThai(typed);
+  if (!$('thai-box').hidden && $('thai-box').dataset.en !== typed.toLowerCase()) { thaiSource = ''; $('thai-box').hidden = true; }
+  searchWord(typed.toLowerCase());
+});
+
+// Thai -> English, only to find the English word. MyMemory: free, no key (about 5,000 characters a day).
+async function translateThai(thai) {
+  thaiSource = thai;
+  $('results').innerHTML = '';
+  ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links'].forEach((id) => ($(id).hidden = true));
+  $('thai-box').hidden = false;
+  $('thai-from').textContent = thai;
+  $('thai-options').innerHTML = '';
+  $('gt-link').href = 'https://translate.google.com/?sl=th&tl=en&text=' + encodeURIComponent(thai);
+  $('search-status').textContent = 'Finding the English word…';
+  let options = [];
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=th|en&q=' + encodeURIComponent(thai));
+    const data = await r.json();
+    const main = data.responseData?.translatedText;
+    options = [main, ...(data.matches || []).map((m) => m.translation)]
+      .filter((t) => t && !THAI.test(t) && !/MYMEMORY WARNING|QUERY LENGTH/i.test(t))
+      .map((t) => t.replace(/[.。]+$/, '').trim().toLowerCase());
+  } catch { /* handled below */ }
+  options = [...new Set(options)].slice(0, 4);
+  if (thaiSource !== thai) return;
+  if (!options.length) {
+    $('search-status').textContent = 'Could not translate. Use Google Translate below, then type the English word.';
+    return;
+  }
+  $('search-status').textContent = 'Tap the English word you want to learn:';
+  options.forEach((en) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ghost'; b.textContent = en;
+    b.addEventListener('click', () => {
+      $('word-input').value = en;
+      $('thai-box').dataset.en = en;
+      searchWord(en);
+    });
+    $('thai-options').appendChild(b);
+  });
+}
+
+async function searchWord(word) {
   if (words.some((w) => w.word === word) && !confirm(`"${word}" is already in your list. Add it again?`)) return;
-  draft = { word, img: null };
+  draft = { word, img: null, thai: thaiSource };
   $('results').innerHTML = '';
   $('save-row').hidden = true;
   $('def-box').hidden = true;
@@ -148,6 +195,7 @@ $('search-form').addEventListener('submit', async (e) => {
   $('dict-links').hidden = false;
   $('google-link').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(word);
   $('search-status').textContent = 'Searching…';
+  $('thai-options').innerHTML = '';
 
   const [def, imgs] = await Promise.all([fetchDefinition(word), fetchImages(word)]);
   if (draft?.word !== word) return; // a newer search started
@@ -177,7 +225,7 @@ $('search-form').addEventListener('submit', async (e) => {
     });
     $('results').appendChild(el);
   });
-});
+}
 
 async function fetchDefinition(word) {
   // Free English-English dictionary (keeps the meaning in English).
@@ -270,12 +318,12 @@ $('save-btn').addEventListener('click', () => {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     word: draft.word, def: draft.def || '', example: draft.example || '', phonetic: draft.phonetic || '',
     img: draft.img, credit: draft.credit || '',
-    memory: $('memory-input').value.trim(), sentence: $('sentence-input').value.trim(),
+    thai: draft.thai || '', memory: $('memory-input').value.trim(), sentence: $('sentence-input').value.trim(),
     box: 0, due: today(), added: today(), reviews: 0,
   });
   if (!saveWords()) { words.pop(); return; }
   $('search-status').textContent = `Saved "${draft.word}". It's in today's practice.`;
-  draft = null;
+  draft = null; thaiSource = ''; $('thai-box').hidden = true;
   $('word-input').value = ''; $('url-input').value = ''; $('memory-input').value = ''; $('sentence-input').value = ''; $('file-input').value = '';
   $('results').innerHTML = '';
   ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links'].forEach((id) => ($(id).hidden = true));

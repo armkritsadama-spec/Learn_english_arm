@@ -57,3 +57,5 @@ h3 { margin: 24px 0 8px; font-size: 18px; }
 #habits input { margin-top: 4px; width: 20px; height: 20px; flex: none; }
 #habits small { display: block; color: var(--muted); }
 .help ul { padding-left: 20px; }
+#thai-options { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+#thai-options button { margin: 0; }

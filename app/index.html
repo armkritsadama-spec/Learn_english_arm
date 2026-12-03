@@ -73,9 +73,14 @@
     <!-- ADD -->
     <section id="add" class="tab">
       <form id="search-form">
-        <input id="word-input" type="text" placeholder="New word or chunk (e.g. I don't know)" autocomplete="off" autocapitalize="none" required>
+        <input id="word-input" type="text" placeholder="English word, chunk, or Thai (ภาษาไทยได้)" autocomplete="off" autocapitalize="none" required>
         <button class="primary" type="submit">Find pictures</button>
       </form>
+      <div id="thai-box" hidden>
+        <p class="muted"><span id="thai-from"></span> → English</p>
+        <div id="thai-options"></div>
+        <a id="gt-link" target="_blank" rel="noopener">Check in Google Translate ↗</a>
+      </div>
       <div id="def-box" hidden>
         <p><strong id="def-word"></strong> <span id="def-phon" class="muted"></span></p>
         <p id="def-text"></p>
