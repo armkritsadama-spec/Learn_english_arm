@@ -3,6 +3,38 @@
 Every change or update to this repo gets a dated entry here (newest first).
 Times are Thailand time (UTC+7).
 
+## 2026-12-04 00:30 – Final review: bugs, speed, offline, and easier UI
+Bugs fixed:
+- Picture links could break later or not load offline → the app now saves its own small copy of each picture (about 12 KB) when you save a word. Old words are copied automatically.
+- Storage was localStorage (about 5 MB, could fill up) → words now live in IndexedDB (much bigger). Old words move over automatically. The app also asks the phone to keep the data.
+- Online lookups could hang forever → 10-second time limit.
+- Two quick searches could mix results → only the newest search is shown.
+- "Again" words: the score counted the second try → now only the first try counts.
+- A missing picture in practice showed a broken image → now shows an English clue.
+- Words were changed to lower case ("I don't know" → "i don't know") → original case kept; duplicate check ignores case.
+- Dictionary only read the first meaning for an example → searches all meanings.
+- Backup restore accepted broken files → now checks each word.
+- "Today" did not change if the app stayed open overnight → refreshes when the app is opened again.
+- Buttons with the `hidden` attribute could still show (CSS bug) → fixed.
+
+Speed and offline:
+- Service worker now shows the saved app at once and updates in the background (stale-while-revalidate); old caches are deleted.
+- Next practice picture is preloaded; lists are built in one step.
+- Root link (`/Learn_english_arm/`) now opens the app.
+
+Easier to use (UX/UI):
+- Bottom tab bar (easy for the thumb) with a red badge showing words due today.
+- Welcome screen on first use with 3 simple steps and one button.
+- Practice: big number of words for today, progress bar, tap the picture to show the word, buttons "✗ Not yet" / "✓ I knew it", clear summary at the end with "Add new words" and "Back".
+- Add word: numbered steps (1. Type, 2. Choose, 3. Save), keyboard closes after search, "Practise now" button after saving.
+- My words: tap a word to hear it, level shown as dots, search box when the list is long.
+- Habits: shows how many are done today (e.g. 2/6).
+- Settings: note that the iPhone Home Screen app and Safari keep separate word lists; storage used.
+
+Tests: `tests/app.test.js` (Playwright, iPhone 13 size, online services mocked) – 39 checks, all pass.
+Not tested: real Openverse, Wikimedia, dictionary and MyMemory responses, and a real iPhone (build machine cannot reach them).
+Next: ARM.KM tests on iPhone.
+
 ## 2026-12-04 00:00 – Project rules and this log
 - Added `CLAUDE.md` (rules and order for working on this repo).
 - Added `PROGRESS.md` (this file).

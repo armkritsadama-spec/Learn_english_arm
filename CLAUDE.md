@@ -21,7 +21,7 @@ link English words directly to pictures, feelings and real moments.
 - **Don't guess:** if something cannot be checked (for example a website the build machine cannot reach), say so.
 
 ## Testing
-- Test every change on an iPhone-sized screen (for example Playwright with the "iPhone 13" device): no errors in the console, no sideways scrolling.
+- Test every change on an iPhone-sized screen: run `node tests/app.test.js` (Playwright, "iPhone 13" device). Add checks for new features. It must end with "ALL PASSED". Screenshots go to `tests/screens/` (not committed).
 - The build machine cannot reach the image, dictionary and translation APIs, or github.io. Mock them in tests and ask the user to check the real app on their iPhone.
 
 ## Hosting

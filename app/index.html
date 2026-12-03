@@ -12,27 +12,38 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
   <header>
     <h1>Word Pictures</h1>
-    <p class="sub">See the picture. Think the English word.</p>
+    <p class="sub">See the picture. Think in English.</p>
   </header>
-
-  <nav>
-    <button data-tab="practice" class="active">Practice</button>
-    <button data-tab="add">Add word</button>
-    <button data-tab="words">My words</button>
-    <button data-tab="settings">Settings</button>
-  </nav>
 
   <main>
     <!-- PRACTICE -->
     <section id="practice" class="tab active">
-      <div id="practice-start">
-        <p id="due-summary" class="muted"></p>
-        <button id="start-btn" class="primary big">Start today's practice</button>
-        <h3>Today's English habits</h3>
+      <!-- First use -->
+      <div id="welcome" class="panel" hidden>
+        <h2>Welcome! 👋</h2>
+        <ol class="steps">
+          <li><strong>Add a word</strong> (English or Thai).</li>
+          <li><strong>Pick a picture</strong> that helps you remember.</li>
+          <li><strong>Practise every day:</strong> see the picture, say the English word.</li>
+        </ol>
+        <p class="muted">No Thai in practice. Your brain links the picture straight to English.</p>
+        <button id="welcome-add" class="primary big">➕ Add my first word</button>
+      </div>
+
+      <div id="practice-start" hidden>
+        <div class="panel today">
+          <div id="due-number" class="big-number"></div>
+          <p id="due-summary"></p>
+          <button id="start-btn" class="primary big">▶ Start practice</button>
+          <button id="start-add" class="ghost big" hidden>➕ Add new words</button>
+        </div>
+
+        <h3>Today's English habits <span id="habit-count" class="muted"></span></h3>
         <ul id="habits"></ul>
         <details class="help">
           <summary>Mind gone blank? Say this</summary>
@@ -45,87 +56,116 @@
           <p class="muted">Don't know a word? Describe it simply: "a big bag for work". Then add it here later.</p>
         </details>
       </div>
+
       <div id="card" hidden>
+        <div class="bar"><div id="bar-fill"></div></div>
         <p id="progress" class="muted"></p>
-        <img id="card-img" alt="Picture to recall">
-        <p id="card-hint" class="muted">What is this in English? Say it out loud first.</p>
+        <img id="card-img" alt="Picture to recall" decoding="async">
+        <p id="card-hint" class="hint">What is this in English? Say it out loud.</p>
         <button id="reveal-btn" class="primary big">Show the word</button>
         <div id="answer" hidden>
-          <h2 id="card-word"></h2>
+          <div class="word-row">
+            <h2 id="card-word"></h2>
+            <button id="speak-btn" class="icon" aria-label="Listen">🔊</button>
+          </div>
           <p id="card-phon" class="muted"></p>
           <p id="card-def"></p>
           <p id="card-ex" class="example"></p>
           <p id="card-memory" class="memory" hidden></p>
-          <button id="speak-btn" class="ghost">🔊 Listen</button>
+          <p class="muted center">Did you know it?</p>
           <div class="grade">
-            <button id="again-btn" class="bad big">Again</button>
-            <button id="good-btn" class="good big">Got it</button>
+            <button id="again-btn" class="bad big">✗ Not yet</button>
+            <button id="good-btn" class="good big">✓ I knew it</button>
           </div>
         </div>
       </div>
-      <div id="done" hidden>
+
+      <div id="done" class="panel" hidden>
         <h2>Done for today 🎉</h2>
         <p id="done-summary"></p>
-        <p class="muted">Tonight, try to use 3 of these words in a short English diary.</p>
+        <p class="muted">Tonight, use 3 of these words in a short English diary.</p>
+        <button id="done-add" class="primary big">➕ Add new words</button>
+        <button id="done-back" class="ghost big">Back</button>
       </div>
     </section>
 
     <!-- ADD -->
     <section id="add" class="tab">
       <form id="search-form">
-        <input id="word-input" type="text" placeholder="English word, chunk, or Thai (ภาษาไทยได้)" autocomplete="off" autocapitalize="none" required>
-        <button class="primary" type="submit">Find pictures</button>
+        <label for="word-input" class="step">1. Type a word or phrase</label>
+        <input id="word-input" type="search" enterkeyhint="search" placeholder="e.g. rain, I don't know, เขตปกครองพิเศษ" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <button class="primary big" type="submit">🔍 Find pictures</button>
       </form>
+
       <div id="thai-box" hidden>
-        <p class="muted"><span id="thai-from"></span> → English</p>
+        <p class="step">2. Choose the English word for <span id="thai-from"></span></p>
         <div id="thai-options"></div>
         <a id="gt-link" target="_blank" rel="noopener">Check in Google Translate ↗</a>
       </div>
-      <div id="def-box" hidden>
-        <p><strong id="def-word"></strong> <span id="def-phon" class="muted"></span></p>
+
+      <p id="search-status" class="status" aria-live="polite"></p>
+      <button id="practise-now" class="ghost big" hidden>▶ Practise now</button>
+
+      <div id="def-box" class="panel" hidden>
+        <p class="def-head"><strong id="def-word"></strong> <span id="def-phon" class="muted"></span></p>
         <p id="def-text"></p>
         <p id="def-ex" class="example"></p>
       </div>
-      <p id="dict-links" class="muted" hidden>Learner's dictionaries:
+      <p id="dict-links" class="muted small" hidden>More in English:
         <a id="cam-link" target="_blank" rel="noopener">Cambridge ↗</a> ·
         <a id="oxf-link" target="_blank" rel="noopener">Oxford ↗</a></p>
-      <p id="search-status" class="muted"></p>
-      <p id="pick-hint" class="muted" hidden>Tap the picture that makes the word easiest to remember.</p>
+
+      <p id="pick-hint" class="step" hidden>2. Tap the picture that helps you remember</p>
       <div id="results" class="grid"></div>
       <details id="own-image" hidden>
-        <summary>Use my own picture instead</summary>
-        <label>Photo from my phone <input id="file-input" type="file" accept="image/*"></label>
+        <summary>No good picture? Use my own</summary>
+        <label class="ghost file-label">📷 Photo from my phone <input id="file-input" type="file" accept="image/*"></label>
         <label>Or paste an image link <input id="url-input" type="url" placeholder="https://..."></label>
-        <a id="google-link" target="_blank" rel="noopener">Search Google Images for this word ↗</a>
+        <a id="google-link" target="_blank" rel="noopener">Search Google Images ↗</a>
       </details>
+
       <div id="save-row" hidden>
+        <p class="step">3. Save it</p>
         <img id="chosen-img" alt="Chosen picture">
-        <label>My memory or feeling (optional, in English)
-          <textarea id="memory-input" rows="2" placeholder="e.g. Rain: the sound of drops on my window, the smell of the wet road"></textarea></label>
-        <label>My own sentence (optional)
-          <input id="sentence-input" type="text" placeholder="e.g. I eat an apple every morning."></label>
-        <button id="save-btn" class="primary big">Save word</button>
+        <label>My memory or feeling <span class="muted">(optional)</span>
+          <textarea id="memory-input" rows="2" placeholder="e.g. the sound of drops on my window"></textarea></label>
+        <label>My own sentence <span class="muted">(optional)</span>
+          <input id="sentence-input" type="text" placeholder="e.g. I love the sound of rain."></label>
+        <button id="save-btn" class="primary big">✓ Save word</button>
       </div>
     </section>
 
     <!-- WORDS -->
     <section id="words" class="tab">
+      <input id="filter-input" type="search" placeholder="Search my words" autocomplete="off" autocapitalize="none">
       <p id="words-count" class="muted"></p>
       <ul id="word-list"></ul>
     </section>
 
     <!-- SETTINGS -->
     <section id="settings" class="tab">
-      <label>Words per day: <strong id="daily-val"></strong>
-        <input id="daily-range" type="range" min="10" max="20" step="1">
-      </label>
-      <p class="muted">Your words are saved only on this device. Make a backup now and then.</p>
-      <button id="export-btn" class="ghost">Download backup</button>
-      <label class="ghost file-label">Restore backup <input id="import-input" type="file" accept="application/json"></label>
-      <p id="settings-status" class="muted"></p>
+      <div class="panel">
+        <label>Words per day: <strong id="daily-val"></strong>
+          <input id="daily-range" type="range" min="10" max="20" step="1">
+        </label>
+      </div>
+      <div class="panel">
+        <p><strong>Backup</strong></p>
+        <p class="muted">Your words are saved only on this phone. Download a backup now and then.</p>
+        <button id="export-btn" class="ghost big">⬇ Download backup</button>
+        <label class="ghost file-label big">⬆ Restore backup <input id="import-input" type="file" accept="application/json,.json"></label>
+        <p id="settings-status" class="status"></p>
+      </div>
+      <p class="muted small">On iPhone, the Home Screen app and Safari keep <strong>separate</strong> word lists. Always use the Home Screen app.</p>
+      <p id="storage-info" class="muted small"></p>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <nav class="tabbar">
+    <button data-tab="practice" class="active"><span class="ic">🧠</span>Practice<span id="badge" class="badge" hidden></span></button>
+    <button data-tab="add"><span class="ic">➕</span>Add word</button>
+    <button data-tab="words"><span class="ic">📚</span>My words</button>
+    <button data-tab="settings"><span class="ic">⚙️</span>Settings</button>
+  </nav>
 </body>
 </html>
