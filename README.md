@@ -1,0 +1,27 @@
+# learn_english_arm
+
+Tools for learning to **think in English without translating**.
+
+## Word Pictures app (`app/`)
+
+The method: connect each English word straight to a **picture**, not to a Thai word.
+
+1. **Add word** – type a new English word. The app shows free pictures (Openverse and Wikimedia Commons) and an English-only definition (Free Dictionary API). Tap the picture that helps you remember it best. You can also use a photo from your phone or paste an image link.
+2. **Practice** – every day the app picks 10–20 words (you choose the number in Settings). You see only the picture, say the word out loud, then tap **Show the word** to check and hear it.
+3. **Spaced repetition** – "Got it" moves a word up a level, so it comes back after 1, 2, 4, 7, 14, then 30 days. "Again" resets it to tomorrow and shows it once more today.
+
+Your words are saved only in the browser on your device (localStorage). Use **Settings → Download backup** now and then.
+
+### Use it on iPhone
+
+Open the app's web address in **Safari**, tap **Share → Add to Home Screen**. It then opens like a normal app.
+
+### Run it on a computer
+
+It is plain HTML/JS with no build step. From the repo folder:
+
+```sh
+python3 -m http.server 8000 --directory app
+```
+
+Then open http://localhost:8000.

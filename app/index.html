@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Word Pictures</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Word Pictures">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#2f6fed">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Word Pictures</h1>
+    <p class="sub">See the picture. Think the English word.</p>
+  </header>
+
+  <nav>
+    <button data-tab="practice" class="active">Practice</button>
+    <button data-tab="add">Add word</button>
+    <button data-tab="words">My words</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <!-- PRACTICE -->
+    <section id="practice" class="tab active">
+      <div id="practice-start">
+        <p id="due-summary" class="muted"></p>
+        <button id="start-btn" class="primary big">Start today's practice</button>
+      </div>
+      <div id="card" hidden>
+        <p id="progress" class="muted"></p>
+        <img id="card-img" alt="Picture to recall">
+        <p id="card-hint" class="muted">What is this in English? Say it out loud first.</p>
+        <button id="reveal-btn" class="primary big">Show the word</button>
+        <div id="answer" hidden>
+          <h2 id="card-word"></h2>
+          <p id="card-phon" class="muted"></p>
+          <p id="card-def"></p>
+          <p id="card-ex" class="example"></p>
+          <button id="speak-btn" class="ghost">🔊 Listen</button>
+          <div class="grade">
+            <button id="again-btn" class="bad big">Again</button>
+            <button id="good-btn" class="good big">Got it</button>
+          </div>
+        </div>
+      </div>
+      <div id="done" hidden>
+        <h2>Done for today 🎉</h2>
+        <p id="done-summary"></p>
+        <p class="muted">Tonight, try to use 3 of these words in a short English diary.</p>
+      </div>
+    </section>
+
+    <!-- ADD -->
+    <section id="add" class="tab">
+      <form id="search-form">
+        <input id="word-input" type="text" placeholder="Type a new English word" autocomplete="off" autocapitalize="none" required>
+        <button class="primary" type="submit">Find pictures</button>
+      </form>
+      <div id="def-box" hidden>
+        <p><strong id="def-word"></strong> <span id="def-phon" class="muted"></span></p>
+        <p id="def-text"></p>
+        <p id="def-ex" class="example"></p>
+      </div>
+      <p id="search-status" class="muted"></p>
+      <p id="pick-hint" class="muted" hidden>Tap the picture that makes the word easiest to remember.</p>
+      <div id="results" class="grid"></div>
+      <details id="own-image" hidden>
+        <summary>Use my own picture instead</summary>
+        <label>Photo from my phone <input id="file-input" type="file" accept="image/*"></label>
+        <label>Or paste an image link <input id="url-input" type="url" placeholder="https://..."></label>
+        <a id="google-link" target="_blank" rel="noopener">Search Google Images for this word ↗</a>
+      </details>
+      <div id="save-row" hidden>
+        <img id="chosen-img" alt="Chosen picture">
+        <button id="save-btn" class="primary big">Save word</button>
+      </div>
+    </section>
+
+    <!-- WORDS -->
+    <section id="words" class="tab">
+      <p id="words-count" class="muted"></p>
+      <ul id="word-list"></ul>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="tab">
+      <label>Words per day: <strong id="daily-val"></strong>
+        <input id="daily-range" type="range" min="10" max="20" step="1">
+      </label>
+      <p class="muted">Your words are saved only on this device. Make a backup now and then.</p>
+      <button id="export-btn" class="ghost">Download backup</button>
+      <label class="ghost file-label">Restore backup <input id="import-input" type="file" accept="application/json"></label>
+      <p id="settings-status" class="muted"></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
