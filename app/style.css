@@ -114,3 +114,8 @@ details { margin: 12px 0; } summary { cursor: pointer; color: var(--primary); pa
 .help ul { padding-left: 20px; }
 #card-word.long { font-size: 26px; }
 #word-list .noimg { width: 60px; height: 60px; border-radius: 8px; background: var(--border); flex: none; }
+.group-title { font-size: 14px; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
+.grid.icons img { object-fit: contain; padding: 10px; background: #fff; }
+#ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--card); border: 1px solid var(--primary); color: var(--primary); padding: 8px 12px; border-radius: 18px; font-size: 15px; text-align: left; }
+.turn { background: var(--card); border: 1px dashed var(--primary); border-radius: 12px; padding: 10px 12px; }

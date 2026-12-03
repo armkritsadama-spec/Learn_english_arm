@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => {
 }).listen(8124);
 const png = fs.readFileSync(root + '/app/icon-512.png');
 const B = 'http://localhost:8124/app/';
-let fail = 0; const check = (name, ok, extra = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name, extra); if (!ok) fail++; };
+let fail = 0; const pixabayCalls = []; const check = (name, ok, extra = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name, extra); if (!ok) fail++; };
 
 async function mocks(p, opt = {}) {
   await p.route('https://api.dictionaryapi.dev/**', (r) => r.request().url().includes('rain')
@@ -17,6 +17,10 @@ async function mocks(p, opt = {}) {
     : r.fulfill({ status: 404, json: { title: 'No Definitions Found' } }));
   await p.route('https://api.openverse.org/**', (r) => opt.noImages ? r.fulfill({ json: { results: [] } }) : r.fulfill({ json: { results: [1, 2, 3].map((i) => ({ thumbnail: 'https://img.test/o' + i + '.png', title: 't' + i, creator: 'c', license: 'by' })) } }));
   await p.route('https://commons.wikimedia.org/**', (r) => opt.noImages ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { query: { pages: { a: { index: 1, title: 'File:A.jpg', imageinfo: [{ thumburl: 'https://img.test/w1.png' }] } } } } }));
+  await p.route('https://en.wikipedia.org/**', (r) => opt.noImages ? r.fulfill({ json: {} }) : r.fulfill({ json: { query: { pages: { 1: { index: 1, title: 'Rain', thumbnail: { source: 'https://img.test/wp.png' } } } } } }));
+  await p.route('https://api.iconify.design/search**', (r) => opt.noImages ? r.fulfill({ json: { icons: [] } }) : r.fulfill({ json: { icons: ['noto:cloud-with-rain', 'twemoji:umbrella'] } }));
+  await p.route('https://api.iconify.design/*/*.svg**', (r) => r.fulfill({ body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#39f"/></svg>', contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await p.route('https://pixabay.com/api/**', (r) => { pixabayCalls.push(r.request().url()); r.fulfill({ json: { hits: opt.noImages ? [] : [{ webformatURL: 'https://img.test/px_640.png', user: 'u1' }] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
   await p.route('https://img.test/**', (r) => r.fulfill({ body: png, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route('https://broken.test/**', (r) => r.fulfill({ status: 404, body: '' }));
   await p.route('https://api.mymemory.translated.net/**', (r) => opt.noTranslate ? r.fulfill({ status: 500, body: 'x' }) : r.fulfill({ json: { responseData: { translatedText: 'Special administrative region.' }, matches: [{ translation: 'special administrative zone' }, { translation: 'เขต' }, { translation: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS' }] } }));
@@ -47,11 +51,18 @@ async function mocks(p, opt = {}) {
   await p.click('nav button[data-tab=add]');
   await p.fill('#word-input', '  Rain '); await p.click('#search-form button');
   await p.waitForSelector('#results img');
+  check('groups: wikipedia, icons, more photos', JSON.stringify(await p.locator('.group-title').allTextContents()) === JSON.stringify(['Wikipedia (the real thing)', 'Icons (good for feelings and actions)', 'More photos']), JSON.stringify(await p.locator('.group-title').allTextContents()));
+  check('no pixabay call without key', pixabayCalls.length === 0);
   check('definition shown', (await p.textContent('#def-text')) === '(noun) Water that falls from clouds.');
   check('example found in later meaning', (await p.textContent('#def-ex')).includes('rained'));
   check('cambridge link', (await p.getAttribute('#cam-link', 'href')).endsWith('/learner-english/rain'));
   await p.locator('#results img').nth(0).click();
   await p.screenshot({ path: path.join(__dirname, 'screens', 'add.png'), fullPage: true });
+  const chips = await p.locator('#ideas .chip').allTextContents();
+  check('sentence ideas shown', chips[0] === 'It rained all day.' && chips.includes('I can see the rain.'), JSON.stringify(chips));
+  check('situation prompt shown', (await p.textContent('#situation')).includes('Picture the rain'));
+  await p.locator('#ideas .chip').first().click();
+  check('tap idea fills sentence', (await p.inputValue('#sentence-input')) === 'It rained all day.');
   await p.fill('#memory-input', 'Drops on my window');
   await p.click('#save-btn'); await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
   const w2 = await p.evaluate(() => new Promise((res) => { const q = indexedDB.open('word-pictures'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('words'); g.onsuccess = () => res(g.result); }; }));
@@ -86,6 +97,19 @@ async function mocks(p, opt = {}) {
   check('own photo shrunk', (await p.getAttribute('#chosen-img', 'src')).startsWith('data:image/jpeg'));
   await p.click('#save-btn'); await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
 
+  // 6b. Pixabay with key, icon saved as picture
+  await p.click('nav button[data-tab=settings]');
+  await p.fill('#pixabay-key', 'TESTKEY'); await p.press('#pixabay-key', 'Enter'); await p.locator('#daily-range').focus();
+  check('pixabay key saved', (await p.textContent('#pixabay-status')).includes('saved'));
+  await p.click('nav button[data-tab=add]');
+  await p.fill('#word-input', 'umbrella'); await p.click('#search-form button'); await p.waitForSelector('.group-title');
+  check('pixabay group first', (await p.locator('.group-title').first().textContent()).startsWith('Pixabay') && pixabayCalls.some((u) => u.includes('key=TESTKEY')));
+  await p.locator('.grid.icons img').first().click();
+  await p.click('#save-btn'); await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
+  const wsI = await p.evaluate(() => new Promise((res) => { const q = indexedDB.open('word-pictures'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('words'); g.onsuccess = () => res(g.result); }; }));
+  check('icon stored as jpeg copy', wsI.find((w) => w.word === 'umbrella').img.startsWith('data:image/jpeg'));
+  await p.click('nav button[data-tab=words]');
+  await p.evaluate(() => new Promise((res) => { const q = indexedDB.open('word-pictures'); q.onsuccess = () => { const s = q.result.transaction('kv', 'readwrite').objectStore('kv'); const g = s.get('words'); g.onsuccess = () => { s.put(g.result.filter((w) => w.word !== 'umbrella'), 'words').onsuccess = res; }; }; }));
   // 7. practice incl. broken picture
   await p.evaluate(() => new Promise((res) => { const q = indexedDB.open('word-pictures'); q.onsuccess = () => { const s = q.result.transaction('kv', 'readwrite').objectStore('kv'); const g = s.get('words'); g.onsuccess = () => { const ws = g.result; ws.push({ id: 'b', word: 'broken', def: '(noun) test clue', img: 'https://broken.test/x.png', box: 0, due: '2000-01-01' }); s.put(ws, 'words').onsuccess = res; }; }; }));
   await p.reload(); await p.waitForTimeout(500);
@@ -99,6 +123,7 @@ async function mocks(p, opt = {}) {
     if (i === 0) { check('progress text', (await p.textContent('#progress')) === '1 / 6', await p.textContent('#progress')); await p.screenshot({ path: path.join(__dirname, 'screens', 'card.png') }); }
     if (i === 1) await p.click('#card-img'); else await p.click('#reveal-btn');
     if (i === 1) await p.screenshot({ path: path.join(__dirname, 'screens', 'answer.png'), fullPage: true });
+    check('your-turn situation in practice', (await p.textContent('#card-turn')).startsWith('💭 Your turn:'));
     const w = await p.textContent('#card-word');
     const again = w === 'Rain' && !seen.includes('Rain');
     seen.push(w);

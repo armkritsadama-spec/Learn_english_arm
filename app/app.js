@@ -229,6 +229,9 @@ function reveal() {
   if (!current) return;
   $('card-memory').textContent = [current.memory, current.sentence && `"${current.sentence}"`].filter(Boolean).join('  ');
   $('card-memory').hidden = !current.memory && !current.sentence;
+  // Your turn: a small situation to say out loud (strategy: link the word to a real moment).
+  const ideas = ideasFor(current.word, current.pos, current.examples || (current.example ? [current.example] : []));
+  $('card-turn').textContent = '💭 Your turn: ' + ideas.situation;
   $('card-word').textContent = current.word;
   $('card-word').classList.toggle('long', current.word.length > 14);
   $('card-phon').textContent = current.phonetic || '';
@@ -302,8 +305,51 @@ $('search-form').addEventListener('submit', (e) => {
   searchWord(typed);
 });
 
+// ---------- memory ideas: simple sentences and situations ----------
+// Real example sentences come from the dictionary. Starters and situations are simple patterns
+// chosen by word type, so they stay correct English. The user is invited to make their own.
+function ideasFor(word, pos, examples = []) {
+  // Dictionary words are common words, so use lower case in sentences ("Rain" -> "rain").
+  const w = pos ? word.trim().toLowerCase() : word.trim();
+  const isPhrase = /\s/.test(w);
+  let starters, situation;
+  if (isPhrase && !pos) {
+    starters = [`"${w}." That's what I say when …`];
+    situation = `When would you say "${w}"? Think of a real moment, then say it out loud.`;
+  } else if (pos === 'verb') {
+    starters = [`I ${w} every day.`, `My friend likes to ${w}.`, `I don't ${w} at night.`];
+    situation = `See yourself doing it: where are you, and who is with you? Say: "Now I ${w} …"`;
+  } else if (pos === 'adjective') {
+    starters = [`Today I feel ${w}.`, `This is very ${w}.`, `It was ${w} yesterday.`];
+    situation = `Remember a time something was ${w}. What did you see, hear or feel? Say 2 short sentences.`;
+  } else if (pos === 'adverb') {
+    starters = [`I walk ${w}.`, `She speaks ${w}.`];
+    situation = `Picture someone doing something ${w}. Say what they do.`;
+  } else {
+    starters = [`I can see the ${w}.`, `I like the ${w}.`, `Where is the ${w}?`];
+    situation = `Picture the ${w} in your day: where is it, what colour or size, how does it feel? Say 2 short sentences.`;
+  }
+  return { examples: examples.slice(0, 3), starters, situation };
+}
+function renderIdeas(ideas) {
+  const box = $('ideas');
+  box.replaceChildren();
+  const add = (text, label) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = text;
+    b.title = label;
+    b.addEventListener('click', () => { $('sentence-input').value = text; $('sentence-input').focus(); });
+    box.appendChild(b);
+  };
+  ideas.examples.forEach((t) => add(t, 'Dictionary example'));
+  ideas.starters.forEach((t) => add(t, 'Simple sentence'));
+  $('situation').textContent = '💭 ' + ideas.situation;
+  $('ideas-wrap').hidden = false;
+}
+
 function resetAddForm() {
   $('practise-now').hidden = true;
+  $('ideas-wrap').hidden = true;
   $('results').innerHTML = '';
   ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links'].forEach((id) => ($(id).hidden = true));
   $('own-image').open = false;
@@ -374,17 +420,24 @@ async function searchWord(word) {
   }
   $('search-status').textContent = '';
   $('pick-hint').hidden = false;
-  imgs.forEach((im) => {
-    const el = document.createElement('img');
-    el.src = im.thumb; el.alt = word; el.loading = 'lazy'; el.decoding = 'async';
-    el.onerror = () => el.remove();
-    el.addEventListener('click', () => {
-      document.querySelectorAll('#results img').forEach((x) => x.classList.remove('selected'));
-      el.classList.add('selected');
-      choose(im.thumb, im.credit);
+  const frag = document.createDocumentFragment();
+  imgs.forEach((group) => {
+    const h = document.createElement('p'); h.className = 'group-title'; h.textContent = group.label;
+    const grid = document.createElement('div'); grid.className = 'grid' + (group.icons ? ' icons' : '');
+    group.items.forEach((im) => {
+      const el = document.createElement('img');
+      el.src = im.thumb; el.alt = word; el.loading = 'lazy'; el.decoding = 'async';
+      el.onerror = () => { el.remove(); if (!grid.children.length) { h.remove(); grid.remove(); } };
+      el.addEventListener('click', () => {
+        document.querySelectorAll('#results img').forEach((x) => x.classList.remove('selected'));
+        el.classList.add('selected');
+        choose(im.full || im.thumb, im.credit);
+      });
+      grid.appendChild(el);
     });
-    $('results').appendChild(el);
+    frag.append(h, grid);
   });
+  $('results').replaceChildren(frag);
 }
 
 async function fetchDefinition(word) {
@@ -393,18 +446,74 @@ async function fetchDefinition(word) {
   if (!Array.isArray(data) || !data.length) return null;
   const entries = data;
   const phonetic = entries.map((e) => e.phonetic || (e.phonetics || []).map((p) => p.text).find(Boolean)).find(Boolean) || '';
-  let def = '', example = '';
+  let def = '', example = '', pos = '';
+  const examples = [];
   for (const e of entries) for (const m of e.meanings || []) for (const d of m.definitions || []) {
-    if (!def && d.definition) def = `(${m.partOfSpeech}) ${d.definition}`;
+    if (!def && d.definition) { def = `(${m.partOfSpeech}) ${d.definition}`; pos = m.partOfSpeech; }
+    if (d.example && examples.length < 3 && !examples.includes(d.example)) examples.push(d.example);
     if (!example && d.example) example = d.example;
   }
-  return { phonetic, def, example };
+  return { phonetic, def, example, examples, pos };
 }
 
+// Pictures come in groups, best match first. Each source fails quietly on its own.
 async function fetchImages(word) {
-  const [ov, wm] = await Promise.all([openverse(word), wikimedia(word)]);
+  const [px, wp, ic, ov, wm] = await Promise.all([pixabay(word), wikipedia(word), icons(word), openverse(word), wikimedia(word)]);
   const seen = new Set();
-  return [...ov, ...wm].filter((i) => i.thumb && !seen.has(i.thumb) && seen.add(i.thumb)).slice(0, 15);
+  const uniq = (list, max) => list.filter((i) => i.thumb && !seen.has(i.thumb) && seen.add(i.thumb)).slice(0, max);
+  return [
+    { label: 'Pixabay photos and drawings', items: uniq(px, 9) },
+    { label: 'Wikipedia (the real thing)', items: uniq(wp, 3) },
+    { label: 'Icons (good for feelings and actions)', items: uniq(ic, 6), icons: true },
+    { label: 'More photos', items: uniq([...ov, ...wm], 9) },
+  ].filter((g) => g.items.length);
+}
+
+// Pixabay: clean photos, illustrations and vectors. Needs the user's own free key (saved on this phone only).
+async function pixabay(word) {
+  const key = (settings.pixabayKey || '').trim();
+  if (!key) return [];
+  const url = `https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(word.slice(0, 100))}` +
+    '&image_type=all&safesearch=true&per_page=12&lang=en';
+  const data = (await fetchJSON(url)) || (await jsonp(url));
+  return (data?.hits || []).map((h) => ({
+    thumb: (h.webformatURL || '').replace('_640', '_340'),
+    full: h.webformatURL,
+    credit: `Pixabay · ${h.user || ''}`,
+  }));
+}
+// Fallback if the browser blocks a normal request: JSONP (Pixabay supports a "callback" parameter).
+function jsonp(url) {
+  return new Promise((resolve) => {
+    const cb = 'pxcb' + Date.now() + Math.floor(Math.random() * 1000);
+    const sc = document.createElement('script');
+    const done = (v) => { delete window[cb]; sc.remove(); clearTimeout(t); resolve(v); };
+    const t = setTimeout(() => done(null), NET_TIMEOUT);
+    window[cb] = (data) => done(data);
+    sc.onerror = () => done(null);
+    sc.src = url + '&callback=' + cb;
+    document.head.appendChild(sc);
+  });
+}
+
+// Wikipedia: the main picture of the article usually shows exactly the thing. No key.
+async function wikipedia(word) {
+  const data = await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*' +
+    '&generator=search&gsrlimit=4&gsrsearch=' + encodeURIComponent(word) +
+    '&prop=pageimages&piprop=thumbnail&pithumbsize=' + IMG_MAX);
+  return Object.values(data?.query?.pages || {})
+    .sort((a, b) => (a.index || 0) - (b.index || 0))
+    .map((p) => ({ thumb: p.thumbnail?.source, credit: 'Wikipedia: ' + p.title }));
+}
+
+// Iconify: colourful emoji-style icons. Good for words without a clear photo (happy, tired, freedom). No key.
+const ICON_SETS = 'fluent-emoji-flat,noto,twemoji,openmoji';
+async function icons(word) {
+  const data = await fetchJSON(`https://api.iconify.design/search?query=${encodeURIComponent(word)}&limit=32&prefixes=${ICON_SETS}`);
+  return (data?.icons || []).slice(0, 6).map((name) => {
+    const [prefix, icon] = name.split(':');
+    return { thumb: `https://api.iconify.design/${prefix}/${icon}.svg?height=256`, credit: 'Icon: ' + name };
+  });
 }
 async function openverse(word) {
   // Openverse: openly licensed images, no API key needed.
@@ -426,6 +535,7 @@ async function wikimedia(word) {
 
 function choose(src, credit) {
   if (!draft) return;
+  if ($('ideas-wrap').hidden) renderIdeas(ideasFor(draft.word, draft.pos, draft.examples));
   draft.img = src; draft.credit = credit || '';
   $('chosen-img').src = src;
   $('save-row').hidden = false;
@@ -457,6 +567,7 @@ $('save-btn').addEventListener('click', async () => {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     word: d.word, def: d.def || '', example: d.example || '', phonetic: d.phonetic || '',
     img, credit: d.credit || '',
+    pos: d.pos || '', examples: d.examples || [],
     thai: d.thai || '', memory: $('memory-input').value.trim(), sentence: $('sentence-input').value.trim(),
     box: 0, due: today(), added: today(), reviews: 0,
   };
@@ -515,6 +626,7 @@ function renderWords() {
 async function renderSettings() {
   $('daily-range').value = settings.daily;
   $('daily-val').textContent = settings.daily;
+  $('pixabay-key').value = settings.pixabayKey || '';
   if (navigator.storage?.estimate) {
     try {
       const { usage } = await navigator.storage.estimate();
@@ -522,6 +634,11 @@ async function renderSettings() {
     } catch { /* not important */ }
   }
 }
+$('pixabay-key').addEventListener('change', (e) => {
+  settings.pixabayKey = e.target.value.trim();
+  save(SETTINGS_KEY, settings);
+  $('pixabay-status').textContent = settings.pixabayKey ? '✓ Key saved on this phone.' : 'Key removed.';
+});
 $('daily-range').addEventListener('input', (e) => {
   settings.daily = Number(e.target.value);
   $('daily-val').textContent = settings.daily;

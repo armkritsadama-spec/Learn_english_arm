@@ -16,7 +16,7 @@ link English words directly to pictures, feelings and real moments.
 - **Always update `PROGRESS.md`** on every change or update. No change without a log entry.
 - **Replies to the user:** simple, short English, with Thai beside it in brackets. Example: "The app is online. (แอปออนไลน์แล้ว)"
 - **No translation in practice:** Thai may be used only when adding a word (to find the English word). Never show Thai during practice.
-- **Keep it simple:** plain HTML, CSS and JavaScript in `app/`. No build step, no paid services, no API keys.
+- **Keep it simple:** plain HTML, CSS and JavaScript in `app/`. No build step, no paid services. No API keys in the repo. Exception approved by ARM.KM: the user's own free Pixabay key, typed in Settings and stored only on the phone.
 - **User data stays on the phone** (IndexedDB for words and pictures, localStorage for small settings). Never put the user's word list in the repo.
 - **Don't guess:** if something cannot be checked (for example a website the build machine cannot reach), say so.
 

@@ -3,6 +3,25 @@
 Every change or update to this repo gets a dated entry here (newest first).
 Times are Thailand time (UTC+7).
 
+## 2026-12-04 00:20 – Better pictures and memory sentences
+Why: ARM.KM said the suggested pictures often did not match the word, and asked for simple sentences or situations to help remember each word.
+
+Pictures:
+- Compared sources. Unsplash: no (key must stay secret, needs a server, and pictures must stay as Unsplash links, so no offline copy). Pexels: photos only. **Pixabay: chosen** (free key, 100 searches a minute, photos plus drawings and vectors, saving a copy is allowed). ARM.KM chose "Yes, I'll get a free Pixabay key".
+- Pixabay key is typed in **Settings → Better pictures**. It is saved on the phone only, never in the repo. Without a key the app still works.
+- New free sources with no key: **Wikipedia** (the main picture of the article, usually the real thing) and **Iconify emoji icons** (Fluent, Noto, Twemoji, OpenMoji – good for feelings and actions like "happy", "tired").
+- Results are now grouped, best first: Pixabay → Wikipedia → Icons → More photos (Openverse, Wikimedia).
+
+Memory sentences (video strategy 4):
+- When you pick a picture, the app shows **ideas**: up to 3 real dictionary example sentences, plus simple starters for the word type (noun / verb / adjective / adverb / phrase). Tap one to put it in "My own sentence", then change it to your own life.
+- A short **situation** prompt (e.g. "Picture the rain in your day: where is it…? Say 2 short sentences.").
+- In practice, after "Show the word", a **"Your turn"** situation asks you to say your own sentence out loud.
+- Checked Tatoeba (sentence database): its API v1 docs do not say the response format or browser (CORS) support, so it was not added.
+
+Tests: 55 checks pass (new: picture groups, Pixabay with key, icon saved as picture copy, sentence ideas, situation in practice).
+Not tested: real Pixabay, Wikipedia and Iconify responses (build machine cannot reach them).
+Next: ARM.KM adds a Pixabay key and tests on iPhone.
+
 ## 2026-12-04 00:30 – Final review: bugs, speed, offline, and easier UI
 Bugs fixed:
 - Picture links could break later or not load offline → the app now saves its own small copy of each picture (about 12 KB) when you save a word. Old words are copied automatically.

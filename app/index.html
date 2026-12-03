@@ -72,6 +72,7 @@
           <p id="card-def"></p>
           <p id="card-ex" class="example"></p>
           <p id="card-memory" class="memory" hidden></p>
+          <p id="card-turn" class="turn"></p>
           <p class="muted center">Did you know it?</p>
           <div class="grade">
             <button id="again-btn" class="bad big">✗ Not yet</button>
@@ -116,7 +117,7 @@
         <a id="oxf-link" target="_blank" rel="noopener">Oxford ↗</a></p>
 
       <p id="pick-hint" class="step" hidden>2. Tap the picture that helps you remember</p>
-      <div id="results" class="grid"></div>
+      <div id="results"></div>
       <details id="own-image" hidden>
         <summary>No good picture? Use my own</summary>
         <label class="ghost file-label">📷 Photo from my phone <input id="file-input" type="file" accept="image/*"></label>
@@ -131,6 +132,11 @@
           <textarea id="memory-input" rows="2" placeholder="e.g. the sound of drops on my window"></textarea></label>
         <label>My own sentence <span class="muted">(optional)</span>
           <input id="sentence-input" type="text" placeholder="e.g. I love the sound of rain."></label>
+        <div id="ideas-wrap" hidden>
+          <p class="muted small">Ideas – tap one, then change it to your own life:</p>
+          <div id="ideas"></div>
+          <p id="situation" class="memory"></p>
+        </div>
         <button id="save-btn" class="primary big">✓ Save word</button>
       </div>
     </section>
@@ -148,6 +154,13 @@
         <label>Words per day: <strong id="daily-val"></strong>
           <input id="daily-range" type="range" min="10" max="20" step="1">
         </label>
+      </div>
+      <div class="panel">
+        <p><strong>Better pictures (optional)</strong></p>
+        <p class="muted small">Get a free Pixabay key: sign up at pixabay.com, then open the
+          <a href="https://pixabay.com/api/docs/#api_search_images" target="_blank" rel="noopener">API page ↗</a> and copy "Your API key". Paste it here. It stays on this phone.</p>
+        <input id="pixabay-key" type="text" placeholder="Pixabay API key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <p id="pixabay-status" class="status"></p>
       </div>
       <div class="panel">
         <p><strong>Backup</strong></p>
