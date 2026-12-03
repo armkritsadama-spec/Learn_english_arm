@@ -17,7 +17,7 @@ link English words directly to pictures, feelings and real moments.
 - **Replies to the user:** simple, short English, with Thai beside it in brackets. Example: "The app is online. (แอปออนไลน์แล้ว)"
 - **No translation in practice:** Thai may be used only when adding a word (to find the English word). Never show Thai during practice.
 - **Keep it simple:** plain HTML, CSS and JavaScript in `app/`. No build step, no paid services, no API keys.
-- **User data stays on the phone** (localStorage). Never put the user's word list in the repo.
+- **User data stays on the phone** (IndexedDB for words and pictures, localStorage for small settings). Never put the user's word list in the repo.
 - **Don't guess:** if something cannot be checked (for example a website the build machine cannot reach), say so.
 
 ## Testing

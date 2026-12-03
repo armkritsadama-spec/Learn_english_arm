@@ -33,6 +33,7 @@ Easier to use (UX/UI):
 
 Tests: `tests/app.test.js` (Playwright, iPhone 13 size, online services mocked) – 39 checks, all pass.
 Not tested: real Openverse, Wikimedia, dictionary and MyMemory responses, and a real iPhone (build machine cannot reach them).
+- CLAUDE.md updated: storage is now IndexedDB; tests run with `node tests/app.test.js`.
 Next: ARM.KM tests on iPhone.
 
 ## 2026-12-04 00:00 – Project rules and this log
