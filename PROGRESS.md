@@ -3,6 +3,28 @@
 Every change or update to this repo gets a dated entry here (newest first).
 Times are Thailand time (UTC+7).
 
+## 2026-12-07 18:40 – New friendly, colourful design
+Why: ARM.KM asked for a friendlier and more beautiful app.
+
+Look:
+- New colours: soft purple with warm orange. Round iPhone font (SF Pro Rounded). Soft cards with shadows. Dark mode looks good too.
+- Header: app icon, a greeting ("Good morning! ☀️") and a 🔥 streak.
+- Practice home: big purple card with today's number in a circle (turns green when all done). Habits have round tick boxes and turn green when done.
+- Practice card: the picture sits in one big card; word in purple; "Your turn" in a warm box; gentle fade-in. "Not yet" is a soft red button, "I knew it" green.
+- Add word: page title, numbered steps (1, 2, 3) in circles, search box in a card, picture grid with rounded corners; chosen picture is bigger with a purple ring. Word types (noun, verb) are small orange pills.
+- My words and Settings: page titles, rounded cards, icons in Settings.
+- Tab bar: clean line icons (instead of grey emoji), frosted glass, active tab has a purple pill.
+- Buttons shrink a little when pressed (feels like a real app). Animations are turned off if the phone asks for less motion.
+
+New:
+- **Streak**: days in a row with a finished practice, saved on the phone (`wp.days.v1`, about one year kept).
+
+No change to saved words or how they are stored. All ids kept, so all features work as before.
+Cache `wp-v8` → `wp-v9`.
+Tests: all pass (new: streak, greeting, all-done card). Tests now run with "reduce motion" for stable screenshots. Also checked dark mode screenshots.
+Not tested: the real iPhone (build machine cannot reach github.io).
+Next: ARM.KM opens the app on iPhone after merge and says what to change.
+
 ## 2026-12-07 16:00 – Spelling help, better meanings, phrases and sentences
 Why: ARM.KM typed "karisma" and got pictures of an actress instead of "charisma". They also asked for meanings and examples from Oxford, and for short phrases and sentences.
 

@@ -5,6 +5,7 @@
 const SETTINGS_KEY = 'wp.settings.v1';
 const HABITS_KEY = 'wp.habits.v1';
 const OLD_WORDS_KEY = 'wp.words.v1'; // localStorage key used by the first version
+const DAYS_KEY = 'wp.days.v1';      // days with a finished practice (for the streak)
 // Days until the next review for each level (Leitner spaced repetition).
 const INTERVALS = [1, 2, 4, 7, 14, 30];
 const IMG_MAX = 480;       // longest side of stored pictures, in pixels
@@ -165,8 +166,31 @@ function updateBadge() {
   $('badge').hidden = !n;
   $('badge').textContent = n;
 }
+// ---------- greeting and streak ----------
+function renderGreeting() {
+  const h = new Date().getHours();
+  $('greeting').textContent = h < 12 ? 'Good morning! ☀️' : h < 18 ? 'Good afternoon! 🌤️' : 'Good evening! 🌙';
+  const n = streak();
+  $('streak').hidden = !n;
+  $('streak').textContent = `🔥 ${n}`;
+  $('streak').setAttribute('aria-label', `${n} day${n > 1 ? 's' : ''} in a row`);
+}
+// Days in a row with a finished practice, counting back from today (or yesterday, if not done yet today).
+function streak() {
+  const days = new Set(load(DAYS_KEY, []));
+  let n = 0, back = days.has(today()) ? 0 : -1;
+  while (days.has(addDays(back))) { n++; back--; }
+  return n;
+}
+function markPractised() {
+  const days = load(DAYS_KEY, []).filter((d) => d >= addDays(-400)); // keep about one year
+  if (!days.includes(today())) days.push(today());
+  save(DAYS_KEY, days);
+}
+
 function renderPracticeStart() {
   updateBadge();
+  renderGreeting();
   if (!$('card').hidden) return; // session in progress
   $('done').hidden = true;
   // First use: explain the 3 steps instead of an empty screen.
@@ -185,6 +209,7 @@ function renderPracticeStart() {
   }
   $('start-btn').hidden = !n;
   $('start-add').hidden = !!n;
+  $('practice-start').querySelector('.today').classList.toggle('all-done', !n);
 }
 function goAdd() {
   showTab('add');
@@ -265,6 +290,8 @@ function finish() {
   current = null;
   $('card').hidden = true;
   $('done').hidden = false;
+  markPractised();
+  renderGreeting();
   $('done-summary').textContent = `You knew ${stats.good} of ${stats.good + stats.again} words. ` +
     (stats.again ? `${stats.again} will come back tomorrow.` : 'Great job!');
   updateBadge();
