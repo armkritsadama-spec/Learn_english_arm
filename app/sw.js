@@ -1,7 +1,7 @@
 // Offline support. App files: show the saved copy at once, and update it in the background
 // (stale-while-revalidate), so the app opens fast even on a slow connection.
-const CACHE = 'wp-v7';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-180.png', 'icon-192.png'];
+const CACHE = 'wp-v8';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'words.txt', 'manifest.json', 'icon-180.png', 'icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

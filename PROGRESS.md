@@ -3,6 +3,32 @@
 Every change or update to this repo gets a dated entry here (newest first).
 Times are Thailand time (UTC+7).
 
+## 2026-12-07 16:00 – Spelling help, better meanings, phrases and sentences
+Why: ARM.KM typed "karisma" and got pictures of an actress instead of "charisma". They also asked for meanings and examples from Oxford, and for short phrases and sentences.
+
+1. **"Did you mean…?"**
+- If the dictionary does not know a word, the app shows close words as buttons (karisma → charisma, karma). Tap one to search it.
+- Uses a list of about 63,000 common English words inside the app (`app/words.txt`, from SCOWL, free licence, notice kept in the file). Works offline. Made by `tools/make-wordlist.js`.
+- Sound-alike mistakes count less (k/c, s/z, missing "h", double letters), so the right word comes first. "dont" → "don't".
+- Datamuse (free, no key) adds ideas when online. Note: Datamuse will need a free key from 1 Feb 2027; the word list inside the app still works without it.
+- Phrases and sentences: each unknown word is fixed, and the whole fixed sentence is offered ("I am lerning…" → "I am learning…"). Words with a capital letter in the middle are treated as names.
+
+2. **Meanings**
+- Oxford: not possible. The Oxford API is paid (trial: 500 calls, letter A only), its rules forbid saving the meanings and require a secret key, and copying the Oxford website is not allowed. Instead there is a big **"Open in Oxford Learner's"** button.
+- Up to 3 meanings (one per word type first: noun, verb…), each with its own example. Source shown under the meanings.
+- Sources: Free Dictionary API (single words), then Wiktionary (also phrases and idioms like "break the ice").
+- Practice shows the saved meanings as a list. Old words still show their one meaning.
+
+3. **Phrases and short sentences**
+- Phrases get meanings from Wiktionary.
+- A sentence (4+ words, or ends with . ! ?) is saved as a whole chunk. Pictures are found with its main words (small words like "I", "am", "the" are skipped).
+- Ideas for a sentence: a "When would you say this?" situation instead of word starters.
+
+Other: cache `wp-v7` → `wp-v8`; `words.txt` is saved for offline use.
+Tests: all pass (new: did-you-mean, offline spelling help without Datamuse, Wiktionary idiom, sentence fix and key-word pictures, meanings list in practice).
+Not tested: real Datamuse, Wiktionary and Free Dictionary answers (build machine cannot reach them). Wiktionary's definition API is an older Wikimedia API; I could not confirm how long it will stay.
+Next: ARM.KM tests on iPhone: "karisma", "break the ice", and a short sentence.
+
 ## 2026-12-04 00:20 – Better pictures and memory sentences
 Why: ARM.KM said the suggested pictures often did not match the word, and asked for simple sentences or situations to help remember each word.
 
