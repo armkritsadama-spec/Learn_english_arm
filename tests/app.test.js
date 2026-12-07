@@ -53,7 +53,12 @@ async function mocks(p, opt = {}) {
 
   // 2. add English word, picture stored locally
   await p.click('nav button[data-tab=add]');
-  await p.fill('#word-input', '  Rain '); await p.click('#search-form button');
+  check('clear button hidden when word box is empty', await p.isHidden('#word-clear'));
+  await p.fill('#word-input', 'tuque');
+  check('clear button shown when word box has text', await p.isVisible('#word-clear'));
+  await p.click('#word-clear');
+  check('clear button empties the box and keeps focus', (await p.inputValue('#word-input')) === '' && await p.evaluate(() => document.activeElement.id === 'word-input') && await p.isHidden('#word-clear'));
+  await p.fill('#word-input', '  Rain '); await p.click('#search-form button.primary');
   await p.waitForSelector('#results img');
   check('groups: wikipedia, icons, more photos', JSON.stringify(await p.locator('.group-title').allTextContents()) === JSON.stringify(['Wikipedia (the real thing)', 'Icons (good for feelings and actions)', 'More photos']), JSON.stringify(await p.locator('.group-title').allTextContents()));
   check('no pixabay call without key', pixabayCalls.length === 0);
@@ -83,7 +88,7 @@ async function mocks(p, opt = {}) {
 
   // 3. duplicate check (case-insensitive) -> dialog accepted, still works
   // 4. phrase with no dictionary entry
-  await p.fill('#word-input', "I don't know"); await p.click('#search-form button');
+  await p.fill('#word-input', "I don't know"); await p.click('#search-form button.primary');
   await p.waitForSelector('#results img');
   check('phrase: no def box', await p.isHidden('#def-box'));
   check('contraction is not a spelling mistake', await p.isHidden('#suggest'));
@@ -91,7 +96,7 @@ async function mocks(p, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
 
   // 4b. spelling help: karisma -> charisma
-  await p.fill('#word-input', 'karisma'); await p.click('#search-form button');
+  await p.fill('#word-input', 'karisma'); await p.click('#search-form button.primary');
   await p.waitForSelector('#suggest:not([hidden])');
   const sug = await p.locator('#suggest-options button').allTextContents();
   check('did you mean: charisma first', sug[0] === 'charisma' && !sug.includes('karisma'), JSON.stringify(sug));
@@ -100,7 +105,7 @@ async function mocks(p, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#word-input').value === 'charisma' && document.querySelector('#suggest').hidden);
   check('tap suggestion searches it', true);
   // 4c. idiom from Wiktionary
-  await p.fill('#word-input', 'break the ice'); await p.click('#search-form button');
+  await p.fill('#word-input', 'break the ice'); await p.click('#search-form button.primary');
   await p.waitForSelector('#def-box:not([hidden])');
   const ice = await p.locator('#def-list li').allTextContents();
   check('phrase meaning from Wiktionary, HTML removed', ice.length === 1 && ice[0] === 'verb (idiomatic) To do something to relax people."He told a joke to break the ice."', JSON.stringify(ice));
@@ -108,7 +113,7 @@ async function mocks(p, opt = {}) {
   await p.screenshot({ path: path.join(__dirname, 'screens', 'phrase.png'), fullPage: true });
   // 4d. short sentence with a typo
   openverseCalls.length = 0;
-  await p.fill('#word-input', 'I am lerning English every day.'); await p.click('#search-form button');
+  await p.fill('#word-input', 'I am lerning English every day.'); await p.click('#search-form button.primary');
   await p.waitForSelector('#suggest:not([hidden])');
   check('sentence fixed word by word', (await p.textContent('#suggest-options button')) === 'I am learning English every day.', await p.textContent('#suggest-options button'));
   check('sentence pictures use main words', openverseCalls.some((u) => u.includes('q=lerning english every&')), JSON.stringify(openverseCalls));
@@ -119,7 +124,7 @@ async function mocks(p, opt = {}) {
   await p.screenshot({ path: path.join(__dirname, 'screens', 'sentence-saved.png') });
 
   // 5. Thai flow
-  await p.fill('#word-input', 'เขตปกครองพิเศษ'); await p.click('#search-form button');
+  await p.fill('#word-input', 'เขตปกครองพิเศษ'); await p.click('#search-form button.primary');
   await p.waitForSelector('#thai-options button');
   const opts = await p.locator('#thai-options button').allTextContents();
   check('thai options filtered', JSON.stringify(opts) === JSON.stringify(['special administrative region', 'special administrative zone']), JSON.stringify(opts));
@@ -128,7 +133,7 @@ async function mocks(p, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
 
   // 6. own picture via file upload
-  await p.fill('#word-input', 'cup'); await p.click('#search-form button'); await p.waitForSelector('#results img');
+  await p.fill('#word-input', 'cup'); await p.click('#search-form button.primary'); await p.waitForSelector('#results img');
   await p.setInputFiles('#file-input', root + '/app/icon-512.png');
   await p.waitForSelector('#save-row:not([hidden])');
   check('own photo shrunk', (await p.getAttribute('#chosen-img', 'src')).startsWith('data:image/jpeg'));
@@ -139,7 +144,7 @@ async function mocks(p, opt = {}) {
   await p.fill('#pixabay-key', 'TESTKEY'); await p.press('#pixabay-key', 'Enter'); await p.locator('#daily-range').focus();
   check('pixabay key saved', (await p.textContent('#pixabay-status')).includes('saved'));
   await p.click('nav button[data-tab=add]');
-  await p.fill('#word-input', 'umbrella'); await p.click('#search-form button'); await p.waitForSelector('.group-title');
+  await p.fill('#word-input', 'umbrella'); await p.click('#search-form button.primary'); await p.waitForSelector('.group-title');
   check('pixabay group first', (await p.locator('.group-title').first().textContent()).startsWith('Pixabay') && pixabayCalls.some((u) => u.includes('key=TESTKEY')));
   await p.locator('.grid.icons img').first().click();
   await p.click('#save-btn'); await p.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Saved'));
@@ -203,13 +208,13 @@ async function mocks(p, opt = {}) {
   const p2 = await ctx.newPage(); p2.on('dialog', (d) => d.accept()); p2.on('pageerror', (e) => errs.push(e.message));
   await mocks(p2, { noImages: true, noTranslate: true, noDatamuse: true });
   await p2.goto(B); await p2.click('nav button[data-tab=add]');
-  await p2.fill('#word-input', 'zzz'); await p2.click('#search-form button');
+  await p2.fill('#word-input', 'zzz'); await p2.click('#search-form button.primary');
   await p2.waitForFunction(() => document.querySelector('#search-status').textContent.startsWith('No pictures'));
   check('no pictures -> own picture opened', await p2.evaluate(() => document.querySelector('#own-image').open));
-  await p2.fill('#word-input', 'karisma'); await p2.click('#search-form button');
+  await p2.fill('#word-input', 'karisma'); await p2.click('#search-form button.primary');
   await p2.waitForSelector('#suggest:not([hidden])');
   check('spelling help works without Datamuse', (await p2.locator('#suggest-options button').first().textContent()) === 'charisma', await p2.locator('#suggest-options button').allTextContents().then(JSON.stringify));
-  await p2.fill('#word-input', 'แมว'); await p2.click('#search-form button');
+  await p2.fill('#word-input', 'แมว'); await p2.click('#search-form button.primary');
   await p2.waitForFunction(() => document.querySelector('#search-status').textContent.startsWith('Could not translate'));
   check('translate failure message', true);
   check('no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

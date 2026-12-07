@@ -787,6 +787,13 @@ $('save-btn').addEventListener('click', async () => {
   window.scrollTo(0, 0);
 });
 
+// Clear button in the word box: empty it and open the keyboard for a new word.
+// (It is shown only when the box has text, by CSS :placeholder-shown.)
+$('word-clear').addEventListener('click', () => {
+  $('word-input').value = '';
+  $('word-input').focus();
+});
+
 // ---------- word list ----------
 $('filter-input').addEventListener('input', () => renderWords());
 function renderWords() {
