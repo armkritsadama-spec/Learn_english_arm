@@ -149,6 +149,7 @@ function showTab(name) {
   if (name === 'practice') renderPracticeStart();
   if (name === 'words') renderWords();
   if (name === 'settings') renderSettings();
+  if (name === 'add') loadWordList();
   window.scrollTo(0, 0);
 }
 
@@ -235,8 +236,7 @@ function reveal() {
   $('card-word').textContent = current.word;
   $('card-word').classList.toggle('long', current.word.length > 14);
   $('card-phon').textContent = current.phonetic || '';
-  $('card-def').textContent = current.def || '';
-  $('card-ex').textContent = current.example ? `"${current.example}"` : '';
+  renderSenses($('card-def'), sensesOf(current));
   $('reveal-btn').hidden = true;
   $('card-hint').hidden = true;
   $('answer').hidden = false;
@@ -313,7 +313,10 @@ function ideasFor(word, pos, examples = []) {
   const w = pos ? word.trim().toLowerCase() : word.trim();
   const isPhrase = /\s/.test(w);
   let starters, situation;
-  if (isPhrase && !pos) {
+  if (isSentence(w) && !pos) {
+    starters = [];
+    situation = `When would you say this? Picture the place and the people, then say it out loud 3 times.`;
+  } else if (isPhrase && !pos) {
     starters = [`"${w}." That's what I say when …`];
     situation = `When would you say "${w}"? Think of a real moment, then say it out loud.`;
   } else if (pos === 'verb') {
@@ -351,7 +354,7 @@ function resetAddForm() {
   $('practise-now').hidden = true;
   $('ideas-wrap').hidden = true;
   $('results').innerHTML = '';
-  ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links'].forEach((id) => ($(id).hidden = true));
+  ['save-row', 'def-box', 'pick-hint', 'own-image', 'dict-links', 'suggest'].forEach((id) => ($(id).hidden = true));
   $('own-image').open = false;
 }
 
@@ -396,23 +399,28 @@ async function searchWord(word) {
   draft = { word, img: null, thai: thaiSource };
   resetAddForm();
   $('own-image').hidden = false;
-  $('cam-link').href = 'https://dictionary.cambridge.org/dictionary/learner-english/' + encodeURIComponent(key.replace(/ /g, '-'));
-  $('oxf-link').href = 'https://www.oxfordlearnersdictionaries.com/search/english/?q=' + encodeURIComponent(key);
+  const lookup = key.replace(/[.!?]+$/, '');
+  $('cam-link').href = 'https://dictionary.cambridge.org/dictionary/learner-english/' + encodeURIComponent(lookup.replace(/ /g, '-'));
+  $('oxf-link').href = 'https://www.oxfordlearnersdictionaries.com/search/english/?q=' + encodeURIComponent(lookup);
   $('dict-links').hidden = false;
-  $('google-link').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(key);
+  $('google-link').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(lookup);
   $('search-status').textContent = 'Searching…';
   $('thai-options').innerHTML = '';
 
-  const [def, imgs] = await Promise.all([fetchDefinition(key), fetchImages(key)]);
+  // A sentence: find pictures with its main words. A word or phrase: search it as it is.
+  const imageQuery = isSentence(key) ? keyWords(key) : lookup;
+  const [def, imgs, sugg] = await Promise.all([fetchDefinition(lookup), fetchImages(imageQuery), spellingSuggestions(word)]);
   if (id !== searchId) return; // a newer search started
   if (def) {
     Object.assign(draft, def);
     $('def-word').textContent = word;
     $('def-phon').textContent = def.phonetic || '';
-    $('def-text').textContent = def.def || '';
-    $('def-ex').textContent = def.example ? `"${def.example}"` : '';
-    $('def-box').hidden = !def.def && !def.phonetic;
+    renderSenses($('def-list'), def.senses);
+    $('def-source').textContent = def.source ? 'From ' + def.source : '';
+    $('def-box').hidden = !def.senses.length && !def.phonetic;
   }
+  // "Did you mean…?" only when the dictionary does not know it, or a word in a phrase looks misspelled.
+  if (sugg.length && (!def || /\s/.test(lookup))) showSuggestions(sugg);
   if (!imgs.length) {
     $('search-status').textContent = 'No pictures found. Use your own picture below.';
     $('own-image').open = true;
@@ -440,20 +448,188 @@ async function searchWord(word) {
   $('results').replaceChildren(frag);
 }
 
+function showSuggestions(list) {
+  const box = $('suggest-options');
+  box.replaceChildren();
+  list.forEach((text) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip big-chip'; b.textContent = text;
+    b.addEventListener('click', () => {
+      $('word-input').value = text;
+      searchWord(text);
+      window.scrollTo(0, 0);
+    });
+    box.appendChild(b);
+  });
+  $('suggest').hidden = false;
+}
+
+// Meanings: a list of { pos, def, ex }. Old words saved only "def" and "example".
+function sensesOf(w) {
+  if (Array.isArray(w.senses) && w.senses.length) return w.senses;
+  return w.def ? [{ pos: '', def: w.def, ex: w.example || '' }] : [];
+}
+function renderSenses(list, senses) {
+  const frag = document.createDocumentFragment();
+  senses.forEach((s) => {
+    const li = document.createElement('li');
+    if (s.pos) { const pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = s.pos; li.append(pos, ' '); }
+    li.append(s.def);
+    if (s.ex) { const ex = document.createElement('div'); ex.className = 'example'; ex.textContent = `"${s.ex}"`; li.appendChild(ex); }
+    frag.appendChild(li);
+  });
+  list.replaceChildren(frag);
+}
+
+const MAX_SENSES = 3;
+// English-English meanings, up to 3, each with an example when there is one.
+// 1) Free Dictionary API (single words). 2) Wiktionary (also phrases and idioms, e.g. "break the ice").
+// Oxford cannot be used here: its API is paid, its rules forbid saving the meanings and need a secret key.
 async function fetchDefinition(word) {
-  // Free English-English dictionary (keeps the meaning in English). Single words only; phrases return nothing.
+  const single = !/\s/.test(word);
+  return (single && await freeDictionary(word)) || await wiktionary(word);
+}
+function packSenses(phonetic, senses, source) {
+  // One meaning per word type first (noun, verb…), then more of the same type.
+  const picked = [], types = new Set();
+  senses.forEach((x) => { if (!types.has(x.pos) && picked.length < MAX_SENSES) { types.add(x.pos); picked.push(x); } });
+  senses.forEach((x) => { if (!picked.includes(x) && picked.length < MAX_SENSES) picked.push(x); });
+  if (!picked.length) return null;
+  const examples = [...new Set(senses.map((x) => x.ex).filter(Boolean))].slice(0, 3);
+  const first = picked[0];
+  return {
+    phonetic, senses: picked, source,
+    def: `(${first.pos}) ${first.def}`, pos: first.pos,
+    example: picked.map((x) => x.ex).find(Boolean) || examples[0] || '', examples,
+  };
+}
+async function freeDictionary(word) {
   const data = await fetchJSON('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
   if (!Array.isArray(data) || !data.length) return null;
-  const entries = data;
-  const phonetic = entries.map((e) => e.phonetic || (e.phonetics || []).map((p) => p.text).find(Boolean)).find(Boolean) || '';
-  let def = '', example = '', pos = '';
-  const examples = [];
-  for (const e of entries) for (const m of e.meanings || []) for (const d of m.definitions || []) {
-    if (!def && d.definition) { def = `(${m.partOfSpeech}) ${d.definition}`; pos = m.partOfSpeech; }
-    if (d.example && examples.length < 3 && !examples.includes(d.example)) examples.push(d.example);
-    if (!example && d.example) example = d.example;
+  const phonetic = data.map((e) => e.phonetic || (e.phonetics || []).map((p) => p.text).find(Boolean)).find(Boolean) || '';
+  const senses = [];
+  for (const e of data) for (const m of e.meanings || []) for (const d of m.definitions || []) {
+    if (d.definition) senses.push({ pos: m.partOfSpeech || '', def: d.definition, ex: d.example || '' });
   }
-  return { phonetic, def, example, examples, pos };
+  return packSenses(phonetic, senses, 'Free Dictionary');
+}
+const textOf = (html) => new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+async function wiktionary(word) {
+  const title = word.trim().replace(/ /g, '_');
+  const data = await fetchJSON('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(title));
+  const senses = [];
+  for (const entry of data?.en || []) for (const d of entry.definitions || []) {
+    const def = textOf(d.definition);
+    if (!def) continue;
+    const ex = textOf((d.parsedExamples || [])[0]?.example || (d.examples || [])[0] || '');
+    senses.push({ pos: (entry.partOfSpeech || '').toLowerCase(), def, ex: ex.length < 160 ? ex : '' });
+  }
+  return packSenses('', senses, 'Wiktionary');
+}
+
+// ---------- spelling help: "Did you mean…?" ----------
+// About 63,000 common English words (SCOWL list, see words.txt) are kept in the app, so this works offline.
+// Datamuse (free, no key until Feb 2027) adds ideas when online.
+const CONTRACTIONS = ("i'm i've i'd i'll you're you've you'd you'll he's he'd he'll she's she'd she'll it's it'll " +
+  "we're we've we'd we'll they're they've they'd they'll that's there's here's what's who's where's how's let's " +
+  "don't doesn't didn't can't couldn't won't wouldn't shouldn't isn't aren't wasn't weren't haven't hasn't hadn't mustn't needn't ain't y'all o'clock").split(' ');
+let dictWords = null;
+function loadWordList() {
+  if (!dictWords) {
+    dictWords = fetch('words.txt').then((r) => (r.ok ? r.text() : '')).then((txt) => {
+      const map = new Map();
+      let level = 0;
+      for (const line of txt.split('\n')) {
+        if (line.startsWith('#L')) level++;
+        else if (line && line[0] !== '#') map.set(line, level);
+      }
+      CONTRACTIONS.forEach((c) => map.set(c, 1));
+      return map;
+    }).catch(() => new Map());
+  }
+  return dictWords;
+}
+const cleanWord = (w) => w.toLowerCase().replace(/[’‘]/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, '');
+function known(map, w) {
+  return map.has(w) || (w.endsWith("'s") && map.has(w.slice(0, -2))) || (w.endsWith("s'") && map.has(w.slice(0, -1)));
+}
+// Edit distance where sound-alike changes cost less: k/c, s/z, i/y, f/v, a missing "h" (karisma → charisma).
+const SOUND = ['ck', 'cs', 'sz', 'iy', 'ie', 'ea', 'ou', 'uo', 'fv', 'gj', 'dt', 'bp', 'mn'];
+const SIMILAR = new Set(SOUND.flatMap((p) => [p, p[1] + p[0]]));
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const ca = a[i - 1], cb = b[j - 1];
+      const sub = ca === cb ? 0 : SIMILAR.has(ca + cb) ? 0.5 : 1;
+      const ins = cb === 'h' || cb === ca || cb === b[j - 2] ? 0.5 : 1; // missing h or a double letter
+      const del = ca === 'h' || ca === a[i - 2] ? 0.5 : 1;
+      let v = Math.min(prev[j - 1] + sub, cur[j - 1] + ins, prev[j] + del);
+      if (prev2 && i > 1 && j > 1 && ca === b[j - 2] && a[i - 2] === cb) v = Math.min(v, prev2[j - 2] + 1); // swapped letters
+      cur.push(v);
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+const NO_APOSTROPHE = new Map(CONTRACTIONS.map((c) => [c.replace("'", ''), c])); // "dont" -> "don't"
+function closeWords(map, w, n = 4) {
+  if (NO_APOSTROPHE.has(w)) return [NO_APOSTROPHE.get(w)];
+  const max = w.length <= 4 ? 1 : 2;
+  const found = [];
+  for (const [cand, level] of map) {
+    if (Math.abs(cand.length - w.length) > max || cand.includes("'") !== w.includes("'")) continue;
+    const d = distance(w, cand, max);
+    if (d <= max) found.push([cand, d + level * 0.15]); // closer first, then more common words
+  }
+  return found.sort((x, y) => x[1] - y[1]).slice(0, n).map((x) => x[0]);
+}
+async function datamuse(w) {
+  const data = await fetchJSON('https://api.datamuse.com/words?max=5&sp=' + encodeURIComponent(w));
+  return Array.isArray(data) ? data.map((x) => String(x.word || '')).filter((x) => /^[a-z' -]+$/.test(x)) : [];
+}
+// Returns suggestions to show, or [] if every word looks right.
+async function spellingSuggestions(text) {
+  if (THAI.test(text)) return [];
+  const map = await loadWordList();
+  if (!map.size) return [];
+  const tokens = text.trim().split(/\s+/);
+  if (tokens.length === 1) {
+    const w = cleanWord(tokens[0]);
+    if (!w || known(map, w) || /\d/.test(tokens[0])) return [];
+    const local = closeWords(map, w);
+    const online = (await datamuse(w)).filter((x) => x !== w && distance(w, x, 3) <= 3);
+    return [...new Set([...local.slice(0, 2), ...online, ...local])].slice(0, 4);
+  }
+  // Phrase or sentence: fix each unknown word with its best guess, and offer the fixed text.
+  let changed = false;
+  const fixed = tokens.map((t, i) => {
+    const w = cleanWord(t);
+    if (!w || known(map, w) || /\d/.test(t)) return t;
+    if (i > 0 && /^[A-Z]/.test(t)) return t; // probably a name
+    const best = closeWords(map, w, 1)[0];
+    if (!best) return t;
+    changed = true;
+    return t.replace(/[A-Za-z'’]+/, /^[A-Z]/.test(t) ? best[0].toUpperCase() + best.slice(1) : best);
+  }).join(' ');
+  return changed ? [fixed] : [];
+}
+
+// ---------- phrases and sentences ----------
+// A sentence = 4 or more words, or ends with . ! ? It is saved as a whole "chunk".
+const isSentence = (t) => /[.!?]$/.test(t.trim()) || t.trim().split(/\s+/).length >= 4;
+const STOP = new Set(("a an the i me my you your he him his she her it its we us our they them their this that these those " +
+  "is am are was were be been being do does did have has had will would can could should shall may might must " +
+  "to of in on at by for with from up down out over about into than then so and or but not no if as just very " +
+  "what when where who why how there here let's i'm it's don't can't won't").split(' '));
+function keyWords(text) {
+  const ws = text.toLowerCase().replace(/[’‘]/g, "'").split(/[^a-z']+/).filter((w) => w && !STOP.has(w));
+  return (ws.length ? ws : text.split(/\s+/)).slice(0, 3).join(' ');
 }
 
 // Pictures come in groups, best match first. Each source fails quietly on its own.
@@ -567,7 +743,7 @@ $('save-btn').addEventListener('click', async () => {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     word: d.word, def: d.def || '', example: d.example || '', phonetic: d.phonetic || '',
     img, credit: d.credit || '',
-    pos: d.pos || '', examples: d.examples || [],
+    pos: d.pos || '', examples: d.examples || [], senses: d.senses || [],
     thai: d.thai || '', memory: $('memory-input').value.trim(), sentence: $('sentence-input').value.trim(),
     box: 0, due: today(), added: today(), reviews: 0,
   };

@@ -69,8 +69,7 @@
             <button id="speak-btn" class="icon" aria-label="Listen">🔊</button>
           </div>
           <p id="card-phon" class="muted"></p>
-          <p id="card-def"></p>
-          <p id="card-ex" class="example"></p>
+          <ol id="card-def"></ol>
           <p id="card-memory" class="memory" hidden></p>
           <p id="card-turn" class="turn"></p>
           <p class="muted center">Did you know it?</p>
@@ -93,8 +92,8 @@
     <!-- ADD -->
     <section id="add" class="tab">
       <form id="search-form">
-        <label for="word-input" class="step">1. Type a word or phrase</label>
-        <input id="word-input" type="search" enterkeyhint="search" placeholder="e.g. rain, I don't know, เขตปกครองพิเศษ" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <label for="word-input" class="step">1. Type a word, phrase or short sentence</label>
+        <input id="word-input" type="search" enterkeyhint="search" placeholder="e.g. rain, break the ice, แมว" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
         <button class="primary big" type="submit">🔍 Find pictures</button>
       </form>
 
@@ -105,16 +104,21 @@
       </div>
 
       <p id="search-status" class="status" aria-live="polite"></p>
+      <div id="suggest" class="panel" hidden>
+        <p class="step">Did you mean…?</p>
+        <div id="suggest-options"></div>
+      </div>
       <button id="practise-now" class="ghost big" hidden>▶ Practise now</button>
 
       <div id="def-box" class="panel" hidden>
         <p class="def-head"><strong id="def-word"></strong> <span id="def-phon" class="muted"></span></p>
-        <p id="def-text"></p>
-        <p id="def-ex" class="example"></p>
+        <ol id="def-list"></ol>
+        <p id="def-source" class="muted small"></p>
       </div>
-      <p id="dict-links" class="muted small" hidden>More in English:
-        <a id="cam-link" target="_blank" rel="noopener">Cambridge ↗</a> ·
-        <a id="oxf-link" target="_blank" rel="noopener">Oxford ↗</a></p>
+      <div id="dict-links" hidden>
+        <a id="oxf-link" class="link-btn" target="_blank" rel="noopener">📘 Open in Oxford Learner's ↗</a>
+        <p class="muted small">Also: <a id="cam-link" target="_blank" rel="noopener">Cambridge ↗</a></p>
+      </div>
 
       <p id="pick-hint" class="step" hidden>2. Tap the picture that helps you remember</p>
       <div id="results"></div>
