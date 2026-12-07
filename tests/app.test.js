@@ -32,7 +32,7 @@ async function mocks(p, opt = {}) {
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const ctx = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block', reducedMotion: 'reduce' }); // no animations: stable screenshots
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
   p.on('dialog', (d) => d.accept());
@@ -172,6 +172,14 @@ async function mocks(p, opt = {}) {
   check('broken picture shows English clue', brokenClue);
   check('done summary', (await p.textContent('#done-summary')) === 'You knew 6 of 7 words. 1 will come back tomorrow.', await p.textContent('#done-summary'));
   await p.click('#done-back');
+  check('streak after practice', (await p.textContent('#streak')) === '🔥 1' && await p.isVisible('#streak'), await p.textContent('#streak'));
+  check('greeting shown', /^Good (morning|afternoon|evening)/.test(await p.textContent('#greeting')), await p.textContent('#greeting'));
+  check('streak counts days in a row', await p.evaluate(() => {
+    save(DAYS_KEY, [addDays(-5), addDays(-2), addDays(-1)]); const notYetToday = streak(); // 2 (yesterday + day before)
+    markPractised(); const withToday = streak(); // 3
+    return notYetToday === 2 && withToday === 3;
+  }));
+  check('all-done card style', await p.locator('.today.all-done').count() === 1);
   check('nothing due after practice', (await p.textContent('#due-summary')).startsWith('All done') && await p.isHidden('#badge'));
   await p.click('nav button[data-tab=words]');
   check('word list count', (await p.textContent('#words-count')).startsWith('7 words'));
