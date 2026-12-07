@@ -3,6 +3,15 @@
 Every change or update to this repo gets a dated entry here (newest first).
 Times are Thailand time (UTC+7).
 
+## 2026-12-07 22:30 – Clear button in the word box
+Why: ARM.KM asked for a button to clear the word box (Add word).
+- A round ✕ button inside the word box. Tap it: the box is empty and the keyboard opens for a new word.
+- It shows only when the box has text (CSS `:placeholder-shown`, so it also works after the app fills the box itself).
+- Cache `wp-v9` → `wp-v10`.
+Tests: all pass (new: clear button hidden when empty, shown with text, empties the box and keeps focus). Test clicks on "Find pictures" now use `#search-form button.primary`, because the form has two buttons.
+Not tested: the real iPhone.
+Next: ARM.KM checks the ✕ button on iPhone.
+
 ## 2026-12-07 18:40 – New friendly, colourful design
 Why: ARM.KM asked for a friendlier and more beautiful app.
 

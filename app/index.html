@@ -103,7 +103,10 @@
       <h2 class="page-title">Add a new word</h2>
       <form id="search-form" class="panel">
         <label for="word-input" class="step"><span class="num">1</span>Type a word, phrase or short sentence</label>
-        <input id="word-input" type="search" enterkeyhint="search" placeholder="e.g. rain, break the ice, แมว" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <div class="input-wrap">
+          <input id="word-input" type="search" enterkeyhint="search" placeholder="e.g. rain, break the ice, แมว" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <button id="word-clear" type="button" class="clear-btn" aria-label="Clear the word box">✕</button>
+        </div>
         <button class="primary big" type="submit">🔍 Find pictures</button>
       </form>
 
